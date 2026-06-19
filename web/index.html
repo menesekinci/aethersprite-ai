@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherSprite AI - Sprite Frame Editor</title>
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-base: #0c0712;
+            --bg-surface: rgba(24, 13, 38, 0.6);
+            --bg-card: rgba(38, 20, 60, 0.4);
+            --border-color: rgba(255, 182, 193, 0.2);
+            --border-glow: rgba(255, 182, 193, 0.5);
+            --accent: #ffb6c1;
+            --accent-rgb: 255, 182, 193;
+            --accent-gradient: linear-gradient(135deg, #ffb6c1 0%, #ff69b4 100%);
+            --text-main: #fff0f5;
+            --text-muted: #e8a7b5;
+            --success: #00e676;
+            --error: #ff1744;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(var(--accent-rgb), 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(255, 105, 180, 0.08) 0%, transparent 40%);
+        }
+
+        /* Header */
+        header {
+            height: 70px;
+            background: rgba(12, 7, 18, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        .logo-svg {
+            width: 30px;
+            height: 30px;
+            filter: drop-shadow(0 0 8px rgba(var(--accent-rgb), 0.5));
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .logo:hover .logo-svg {
+            transform: rotate(90deg) scale(1.1);
+        }
+
+        .logo-text-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo-brand {
+            font-size: 1.25rem;
+            font-weight: 300;
+            letter-spacing: 1.5px;
+            color: var(--text-main);
+            text-transform: uppercase;
+        }
+
+        .logo-sub {
+            font-weight: 800;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-badge {
+            background: rgba(255, 105, 180, 0.15);
+            border: 1px solid rgba(255, 182, 193, 0.4);
+            color: var(--accent);
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 10px rgba(255, 182, 193, 0.2);
+        }
+
+        .status-badge {
+            background: rgba(0, 230, 118, 0.1);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+            color: var(--success);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        /* Main Workspace Container */
+        .app-container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Upload view / Landing screen */
+        .upload-view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-base);
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: all 0.5s ease;
+        }
+
+        .upload-card {
+            max-width: 600px;
+            width: 100%;
+            background: rgba(23, 16, 46, 0.4);
+            border: 2px dashed var(--border-color);
+            border-radius: 20px;
+            padding: 50px 30px;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .upload-card:hover, .upload-card.dragover {
+            border-color: var(--accent);
+            box-shadow: 0 0 30px rgba(126, 92, 255, 0.25);
+            background: rgba(23, 16, 46, 0.6);
+        }
+
+        .upload-icon {
+            width: 80px;
+            height: 80px;
+            background: rgba(var(--accent-rgb), 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-color);
+            font-size: 2.5rem;
+            color: var(--accent);
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-card:hover .upload-icon {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px var(--border-glow);
+            border-color: var(--accent);
+        }
+
+        .upload-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .upload-desc {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            max-width: 400px;
+            line-height: 1.5;
+        }
+
+        /* Spinner Overlay for Loading */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(12, 7, 18, 0.9);
+            z-index: 30;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .spinner {
+            width: 64px;
+            height: 64px;
+            border: 6px solid var(--border-color);
+            border-top: 6px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            box-shadow: 0 0 15px var(--border-glow);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Workspace Layout */
+        .workspace {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Sidebar Left: Frames List */
+        .sidebar-left {
+            width: 220px;
+            background: rgba(12, 7, 18, 0.5);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-title {
+            padding: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .frames-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Custom Scrollbar */
+        .frames-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .frames-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .frames-container::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+        .frames-container::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+
+        .frame-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .frame-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.15);
+        }
+
+        .frame-card.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 12px var(--border-glow);
+            background: rgba(var(--accent-rgb), 0.1);
+        }
+
+        .frame-card img {
+            width: 80px;
+            height: 80px;
+            border-radius: 6px;
+            object-fit: contain;
+            background-image: 
+                linear-gradient(45deg, #222 25%, transparent 25%), 
+                linear-gradient(-45deg, #222 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #222 75%), 
+                linear-gradient(-45deg, transparent 75%, #222 75%);
+            background-size: 10px 10px;
+            background-position: 0 0, 0 5px, 5px -5px, -5px 0px;
+            background-color: #111;
+        }
+
+        .frame-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .frame-card.active .frame-label {
+            color: var(--text-main);
+        }
+
+        /* Center Panel: Editor Canvas */
+        .editor-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(6, 4, 10, 0.4);
+            position: relative;
+        }
+
+        /* Floating Toolbar */
+        .toolbar {
+            height: 60px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 25px;
+            backdrop-filter: blur(10px);
+            z-index: 5;
+        }
+
+        .tool-group {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .tool-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 120px;
+            height: 6px;
+            background: var(--border-color);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--border-glow);
+            transition: background 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #ff8da1;
+        }
+
+        .bg-toggle-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .bg-toggle-btn:hover {
+            border-color: var(--accent);
+            background: rgba(var(--accent-rgb), 0.1);
+        }
+
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+            position: relative;
+            padding: 20px;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            border-radius: 8px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            display: flex;
+        }
+
+        .bg-checkerboard {
+            background-image: 
+                linear-gradient(45deg, #1a1024 25%, transparent 25%), 
+                linear-gradient(-45deg, #1a1024 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #1a1024 75%), 
+                linear-gradient(-45deg, transparent 75%, #1a1024 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+            background-color: #0e0814;
+        }
+
+        .bg-solid-black {
+            background-color: #000000 !important;
+            background-image: none !important;
+        }
+
+        .bg-solid-red {
+            background-color: #3b0000 !important;
+            background-image: none !important;
+        }
+
+        canvas {
+            display: block;
+            cursor: crosshair;
+        }
+
+        /* Sidebar Right: Preview & Controls */
+        .sidebar-right {
+            width: 320px;
+            background: rgba(12, 7, 18, 0.5);
+            backdrop-filter: blur(10px);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            gap: 10px;
+            overflow-y: hidden;
+        }
+
+        .section-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: var(--text-main);
+            border-left: 3px solid var(--accent);
+            padding-left: 10px;
+        }
+
+        .preview-box {
+            width: 100%;
+            height: 140px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .preview-canvas {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: none;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent-gradient);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(var(--accent-rgb), 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(var(--accent-rgb), 0.1);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+            background: rgba(var(--accent-rgb), 0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background: rgba(255, 23, 68, 0.1);
+            border: 1px solid rgba(255, 23, 68, 0.3);
+            color: var(--error);
+        }
+
+        .btn-warning:hover {
+            background: rgba(255, 23, 68, 0.2);
+            border-color: var(--error);
+            transform: translateY(-2px);
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .toast {
+            background: rgba(12, 7, 18, 0.9);
+            border: 1px solid var(--border-color);
+            padding: 14px 24px;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transform: translateY(100px);
+            opacity: 0;
+            animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes slideIn {
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.success {
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .toast.error {
+            border-color: var(--error);
+            color: var(--error);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo">
+            <svg viewBox="0 0 100 100" class="logo-svg">
+                <defs>
+                    <linearGradient id="sakura-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#ffb6c1" />
+                        <stop offset="100%" stop-color="#ff69b4" />
+                    </linearGradient>
+                </defs>
+                <path d="M 50 0 C 50 35 35 50 0 50 C 35 50 50 65 50 100 C 50 65 65 50 100 50 C 65 50 50 35 50 0 Z" fill="url(#sakura-grad)" />
+            </svg>
+            <div class="logo-text-wrapper">
+                <span class="logo-brand">Aether<span class="logo-sub">Sprite</span></span>
+                <span class="logo-badge">AI</span>
+            </div>
+        </div>
+        <div class="status-badge">
+            <div class="status-dot"></div>
+            <span>Sunucu Bağlantısı Aktif</span>
+        </div>
+    </header>
+
+    <div class="app-container">
+        
+        <!-- 1. Video Upload Screen -->
+        <div class="upload-view" id="uploadView">
+            <input type="file" id="videoInput" accept="video/mp4" style="display: none;">
+            <label class="upload-card" id="dropArea" for="videoInput">
+                <div class="upload-icon">↑</div>
+                <div class="upload-title">Karakter Animasyon Videosu Yükleyin</div>
+                <div class="upload-desc">
+                    Grok veya diğer modellerden indirdiğiniz MP4 yürüme/koşma videosunu buraya sürükleyin veya tıklayarak dosya seçin.
+                </div>
+            </label>
+        </div>
+
+        <!-- 2. Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner"></div>
+            <div class="upload-title" style="margin-top: 20px;" id="loadingText">Video Yükleniyor...</div>
+            <div class="upload-desc" style="max-width: 400px; text-align: center;">
+                Hareket döngüsü (loop point) hesaplanıyor, arka plan temizleniyor ve 24 kareye parçalanıyor. Lütfen bekleyin.
+            </div>
+        </div>
+
+        <!-- 3. Workspace Layout -->
+        <div class="workspace">
+            
+            <!-- Sidebar Left: Frames List -->
+            <div class="sidebar-left">
+                <div class="sidebar-title">Parçalanmış Kareler</div>
+                <div class="frames-container" id="framesContainer">
+                    <!-- Frame cards loaded dynamically -->
+                </div>
+            </div>
+
+            <!-- Center Panel: Editor Canvas -->
+            <div class="editor-panel">
+                <!-- Floating Toolbar -->
+                <div class="toolbar">
+                    <div class="tool-group">
+                        <span class="tool-label">Araç: Saydam Silgi</span>
+                        <div class="slider-wrapper">
+                            <span class="tool-label">Fırça:</span>
+                            <input type="range" id="brushSize" min="2" max="60" value="16">
+                            <span class="tool-label" id="brushVal">16px</span>
+                        </div>
+                        <div class="slider-wrapper" style="margin-left: 15px;">
+                            <span class="tool-label">Yumuşaklık:</span>
+                            <input type="range" id="brushSoftness" min="0" max="100" value="30">
+                            <span class="tool-label" id="softnessVal">30%</span>
+                        </div>
+                    </div>
+                    <div class="tool-group">
+                        <button class="bg-toggle-btn" id="undoBtn" disabled style="opacity: 0.5; margin-right: 15px;">Geri Al (Ctrl+Z)</button>
+                        <span class="tool-label">Arka Plan:</span>
+                        <button class="bg-toggle-btn" id="bgToggleBtn" data-bg="checkerboard">Kareli Izgara</button>
+                    </div>
+                </div>
+
+                <!-- Canvas Container -->
+                <div class="canvas-container">
+                    <div class="canvas-wrapper bg-checkerboard" id="canvasWrapper">
+                        <canvas id="editorCanvas" width="544" height="544"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Right: Preview & Controls -->
+            <div class="sidebar-right">
+                
+                <!-- Canlı Önizleme -->
+                <div class="section-card">
+                    <div class="section-title">Canlı Önizleme</div>
+                    <div class="preview-box bg-checkerboard" id="previewWrapper">
+                        <canvas class="preview-canvas" id="previewCanvas" width="544" height="544"></canvas>
+                    </div>
+                    <div class="slider-wrapper" style="justify-content: space-between;">
+                        <span class="tool-label">Hız:</span>
+                        <input type="range" id="fpsSlider" min="1" max="30" value="15">
+                        <span class="tool-label" id="fpsVal">15 FPS</span>
+                    </div>
+                </div>
+
+                <!-- Video Ayarları -->
+                <div class="section-card" id="videoSettingsCard" style="display: none;">
+                    <div class="section-title">Video Dilimleme Ayarları</div>
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="tool-label">Kare Sayısı:</span>
+                            <select id="frameCountSelect" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; outline: none; cursor: pointer;">
+                                <option value="6">6 Kare</option>
+                                <option value="12">12 Kare</option>
+                                <option value="24" selected>24 Kare</option>
+                                <option value="48">48 Kare</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <div style="flex: 1; display: flex; flex-direction: column; gap: 3px;">
+                                <span class="tool-label" style="font-size: 0.75rem;">Başlangıç:</span>
+                                <input type="number" id="startFrameInput" min="0" value="0" style="background: rgba(11,7,26,0.3); border: 1px solid var(--border-color); color: var(--text-main); padding: 4px 6px; border-radius: 6px; font-size: 0.8rem; width: 100%; outline: none;">
+                            </div>
+                            <div style="flex: 1; display: flex; flex-direction: column; gap: 3px;">
+                                <span class="tool-label" style="font-size: 0.75rem;">Bitiş (Oto için -1):</span>
+                                <input type="number" id="endFrameInput" min="-1" value="-1" style="background: rgba(11,7,26,0.3); border: 1px solid var(--border-color); color: var(--text-main); padding: 4px 6px; border-radius: 6px; font-size: 0.8rem; width: 100%; outline: none;">
+                            </div>
+                        </div>
+                        <button class="btn btn-secondary" id="reprocessBtn" style="padding: 6px 12px; font-size: 0.75rem; margin-top: 4px;">Videoyu Yeniden Dilimle</button>
+                    </div>
+                </div>
+
+                <!-- İşlemler -->
+                <div class="section-card">
+                    <div class="section-title">İşlemler</div>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn btn-secondary" id="saveFrameBtn">Kareyi Kaydet</button>
+                        <button class="btn btn-secondary" id="saveAllFramesBtn">Tümünü Kaydet</button>
+                    </div>
+                    <button class="btn btn-primary" id="compileBtn" style="margin-top: 4px;">Sprite Sheet & GIF Oluştur</button>
+                    <button class="btn btn-secondary btn-warning" id="resetBtn" style="margin-top: 4px;">Yeni Video Yükle</button>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        window.onerror = function(message, source, lineno, colno, error) {
+            alert("JS Error: " + message + "\nLine: " + lineno + ":" + colno + "\nSource: " + source);
+            return false;
+        };
+
+        let frames = [];
+        let activeFrameIndex = 0;
+        let brushSize = 16;
+        let isDrawing = false;
+        
+        const canvas = document.getElementById("editorCanvas");
+        const ctx = canvas.getContext("2d");
+        const canvasWrapper = document.getElementById("canvasWrapper");
+        const previewCanvas = document.getElementById("previewCanvas");
+        const previewCtx = previewCanvas.getContext("2d");
+        const previewWrapper = document.getElementById("previewWrapper");
+        
+        const uploadView = document.getElementById("uploadView");
+        const loadingOverlay = document.getElementById("loadingOverlay");
+        const loadingText = document.getElementById("loadingText");
+        const dropArea = document.getElementById("dropArea");
+        const videoInput = document.getElementById("videoInput");
+        
+        const framesContainer = document.getElementById("framesContainer");
+        const brushSlider = document.getElementById("brushSize");
+        const brushVal = document.getElementById("brushVal");
+        const bgToggleBtn = document.getElementById("bgToggleBtn");
+        const fpsSlider = document.getElementById("fpsSlider");
+        const fpsVal = document.getElementById("fpsVal");
+        const saveFrameBtn = document.getElementById("saveFrameBtn");
+        const saveAllFramesBtn = document.getElementById("saveAllFramesBtn");
+        const compileBtn = document.getElementById("compileBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        const toastContainer = document.getElementById("toastContainer");
+        const videoSettingsCard = document.getElementById("videoSettingsCard");
+        const frameCountSelect = document.getElementById("frameCountSelect");
+        const startFrameInput = document.getElementById("startFrameInput");
+        const endFrameInput = document.getElementById("endFrameInput");
+        const reprocessBtn = document.getElementById("reprocessBtn");
+
+        let animationImages = {};
+        let animationFrame = 0;
+        let animationInterval = null;
+        let fps = 15;
+        let editedFrames = {};
+        let brushSoftness = 30;
+
+        async function init() {
+            setupDrawing();
+            setupControls();
+            setupUpload();
+            
+            // Check if there are already frames processed
+            await checkExistingFrames();
+        }
+
+        function showToast(message, type = "success") {
+            const toast = document.createElement("div");
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = "slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) reverse forwards";
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        async function checkExistingFrames() {
+            try {
+                const response = await fetch("/api/frames");
+                const existingFrames = await response.json();
+                if (existingFrames && existingFrames.length > 0) {
+                    frames = existingFrames;
+                    uploadView.style.display = "none"; // Hide upload screen
+                    videoSettingsCard.style.display = "block"; // Show video settings card
+                    
+                    // Update dropdown value to match actual loaded frames count
+                    if (existingFrames.length === 6 || existingFrames.length === 12 || existingFrames.length === 24 || existingFrames.length === 48) {
+                        frameCountSelect.value = String(existingFrames.length);
+                    }
+                    
+                    renderThumbnails();
+                    loadFrameIntoEditor(0);
+                    loadAnimationCache();
+                    startAnimation();
+                }
+            } catch (e) {
+                console.log("No existing frames found.");
+            }
+        }
+
+        function setupUpload() {
+            videoInput.addEventListener("change", (e) => {
+                if (e.target.files.length > 0) {
+                    handleVideoUpload(e.target.files[0]);
+                }
+            });
+
+            // Drag and drop
+            dropArea.addEventListener("dragover", (e) => {
+                e.preventDefault();
+                dropArea.classList.add("dragover");
+            });
+
+            dropArea.addEventListener("dragleave", () => {
+                dropArea.classList.remove("dragover");
+            });
+
+            dropArea.addEventListener("drop", (e) => {
+                e.preventDefault();
+                dropArea.classList.remove("dragover");
+                if (e.dataTransfer.files.length > 0) {
+                    handleVideoUpload(e.dataTransfer.files[0]);
+                }
+            });
+        }
+
+        function handleVideoUpload(file) {
+            console.log("Selected file:", file.name, file.type, file.size);
+            
+            // Allow checking by file extension as well (handles empty mime-type on some Windows machines)
+            const isMp4 = file.type === "video/mp4" || file.name.toLowerCase().endsWith(".mp4");
+            if (!isMp4) {
+                showToast("Sadece MP4 video dosyaları desteklenir!", "error");
+                return;
+            }
+
+            loadingOverlay.style.display = "flex";
+            loadingText.textContent = "Video dosyası okunuyor...";
+            showToast("Video yükleme işlemi başlatıldı...");
+
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = async () => {
+                const base64Video = reader.result;
+                
+                let totalFrames = 24;
+                let startFrame = 0;
+                let endFrame = -1;
+                
+                try {
+                    if (frameCountSelect && frameCountSelect.value) {
+                        totalFrames = parseInt(frameCountSelect.value) || 24;
+                    }
+                    if (startFrameInput && startFrameInput.value) {
+                        startFrame = parseInt(startFrameInput.value) || 0;
+                    }
+                    if (endFrameInput && endFrameInput.value) {
+                        endFrame = parseInt(endFrameInput.value) || -1;
+                    }
+                } catch (e) {
+                    console.error("Error parsing settings:", e);
+                }
+                
+                loadingText.textContent = "Haraket döngüsü çözülüyor & arka plan temizleniyor...";
+                showToast("Video sunucuya gönderildi, işleniyor...");
+                
+                try {
+                    const response = await fetch("/api/upload_video", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            name: file.name,
+                            video: base64Video,
+                            total_frames: totalFrames,
+                            start_frame: startFrame,
+                            end_frame: endFrame
+                        })
+                    });
+
+                    if (response.ok) {
+                        const resData = await response.json();
+                        showToast("Video başarıyla parçalandı ve temizlendi!");
+                        uploadView.style.display = "none";
+                        
+                        // Set start/end boundaries on settings card
+                        if (resData.total_raw_frames) {
+                            startFrameInput.max = resData.total_raw_frames - 1;
+                            endFrameInput.max = resData.total_raw_frames - 1;
+                            endFrameInput.value = resData.detected_loop_end;
+                        }
+                        videoSettingsCard.style.display = "block";
+                        
+                        await checkExistingFrames();
+                    } else {
+                        const err = await response.text();
+                        showToast(`Video işlenirken hata oluştu: ${err}`, "error");
+                    }
+                } catch (error) {
+                    console.error("Upload error:", error);
+                    showToast("Bağlantı hatası: Sunucu ulaşılamaz durumda.", "error");
+                } finally {
+                    loadingOverlay.style.display = "none";
+                }
+            };
+        }
+
+        async function loadFramesList() {
+            try {
+                const response = await fetch("/api/frames");
+                frames = await response.json();
+                renderThumbnails();
+                if (frames.length > 0) {
+                    loadFrameIntoEditor(0);
+                    loadAnimationCache();
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        function renderThumbnails() {
+            framesContainer.innerHTML = "";
+            frames.forEach((frame, idx) => {
+                const card = document.createElement("div");
+                card.className = `frame-card ${idx === activeFrameIndex ? 'active' : ''}`;
+                card.onclick = () => loadFrameIntoEditor(idx);
+                
+                const img = document.createElement("img");
+                img.src = `${frame.url}?t=${Date.now()}`;
+                
+                const label = document.createElement("span");
+                label.className = "frame-label";
+                label.textContent = `Frame #${frame.index}`;
+                
+                card.appendChild(img);
+                card.appendChild(label);
+                framesContainer.appendChild(card);
+            });
+        }
+
+        function loadFrameIntoEditor(index) {
+            activeFrameIndex = index;
+            
+            const cards = document.querySelectorAll(".frame-card");
+            cards.forEach((card, idx) => {
+                if (idx === index) card.classList.add("active");
+                else card.classList.remove("active");
+            });
+
+            const frame = frames[index];
+            const img = new Image();
+            img.src = `${frame.url}?t=${Date.now()}`;
+            img.onload = () => {
+                // Ensure canvas size matches image size dynamically
+                canvas.width = img.naturalWidth;
+                canvas.height = img.naturalHeight;
+                ctx.globalCompositeOperation = "source-over"; // Default mode to draw image
+                ctx.drawImage(img, 0, 0);
+                ctx.globalCompositeOperation = "destination-out"; // Reset back to eraser mode
+                
+                // Update undo button availability for the new active frame
+                updateUndoButtonState();
+            };
+        }
+
+        function loadAnimationCache() {
+            animationImages = {};
+            frames.forEach((frame) => {
+                const img = new Image();
+                img.src = `${frame.url}?t=${Date.now()}`;
+                img.onload = () => {
+                    animationImages[frame.index] = img;
+                };
+            });
+        }
+
+        const undoHistory = {}; // maps frameIndex -> array of base64 strings
+
+        function pushToUndoHistory() {
+            if (frames.length === 0) return;
+            const index = activeFrameIndex;
+            if (!undoHistory[index]) {
+                undoHistory[index] = [];
+            }
+            
+            // Limit history size to 30 to conserve memory
+            if (undoHistory[index].length >= 30) {
+                undoHistory[index].shift();
+            }
+            
+            undoHistory[index].push(canvas.toDataURL("image/png"));
+            updateUndoButtonState();
+        }
+
+        function undo() {
+            if (frames.length === 0) return;
+            const index = activeFrameIndex;
+            if (!undoHistory[index] || undoHistory[index].length === 0) {
+                showToast("Geri alınacak işlem yok.", "error");
+                return;
+            }
+            
+            const lastState = undoHistory[index].pop();
+            const img = new Image();
+            img.src = lastState;
+            img.onload = () => {
+                ctx.globalCompositeOperation = "source-over";
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                ctx.globalCompositeOperation = "destination-out";
+                
+                // Save the restored state back to server and memory cache
+                saveCurrentFrameInMemoryAndDisk();
+                updateUndoButtonState();
+                showToast("Son işlem geri alındı.");
+            };
+        }
+
+        function updateUndoButtonState() {
+            const undoBtn = document.getElementById("undoBtn");
+            if (!undoBtn) return;
+            const index = activeFrameIndex;
+            const hasHistory = undoHistory[index] && undoHistory[index].length > 0;
+            if (hasHistory) {
+                undoBtn.removeAttribute("disabled");
+                undoBtn.style.opacity = "1";
+            } else {
+                undoBtn.setAttribute("disabled", "true");
+                undoBtn.style.opacity = "0.5";
+            }
+        }
+
+        function saveCurrentFrameInMemoryAndDisk() {
+            if (frames.length === 0) return;
+            const frame = frames[activeFrameIndex];
+            const dataUrl = canvas.toDataURL("image/png");
+            
+            // Record in edited cache
+            editedFrames[activeFrameIndex] = dataUrl;
+            
+            // 1. Update thumbnail preview instantly (no query parameter for dataUrl!)
+            const cards = document.querySelectorAll(".frame-card img");
+            if (cards[activeFrameIndex]) {
+                cards[activeFrameIndex].src = dataUrl;
+            }
+            
+            // 2. Update live preview cache instantly
+            const img = new Image();
+            img.src = dataUrl;
+            img.onload = () => {
+                animationImages[frame.index] = img;
+            };
+            
+            // 3. Send to server in the background (autosave)
+            fetch("/api/save_frame", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: frame.name,
+                    image: dataUrl
+                })
+            }).then(response => {
+                if (!response.ok) {
+                    console.error("Autosave failed for frame:", frame.index);
+                }
+            }).catch(err => {
+                console.error("Autosave network error:", err);
+            });
+        }
+
+        function setupDrawing() {
+            ctx.globalCompositeOperation = "destination-out";
+
+            // Create custom brush cursor container
+            const cursorContainer = document.createElement("div");
+            cursorContainer.style.position = "absolute";
+            cursorContainer.style.pointerEvents = "none";
+            cursorContainer.style.display = "none";
+            cursorContainer.style.zIndex = "10";
+            canvasWrapper.appendChild(cursorContainer);
+
+            // Outer circle shows full brush boundary
+            const outerCircle = document.createElement("div");
+            outerCircle.style.position = "absolute";
+            outerCircle.style.border = "1px solid rgba(255,255,255,0.8)";
+            outerCircle.style.borderRadius = "50%";
+            outerCircle.style.boxShadow = "0 0 0 1px rgba(0,0,0,0.5)";
+            outerCircle.style.transform = "translate(-50%, -50%)";
+            cursorContainer.appendChild(outerCircle);
+
+            // Inner circle shows 100% solid erase boundary based on hardness
+            const innerCircle = document.createElement("div");
+            innerCircle.style.position = "absolute";
+            innerCircle.style.border = "1px dashed rgba(255,255,255,0.6)";
+            innerCircle.style.borderRadius = "50%";
+            innerCircle.style.transform = "translate(-50%, -50%)";
+            cursorContainer.appendChild(innerCircle);
+
+            canvas.style.cursor = "none";
+
+            function getMousePos(e) {
+                const rect = canvas.getBoundingClientRect();
+                return {
+                    x: (e.clientX - rect.left) * (canvas.width / rect.width),
+                    y: (e.clientY - rect.top) * (canvas.height / rect.height)
+                };
+            }
+
+            function updateCursorSize() {
+                const rect = canvas.getBoundingClientRect();
+                const scale = rect.width / canvas.width;
+                
+                const outerSize = brushSize * scale;
+                outerCircle.style.width = `${outerSize}px`;
+                outerCircle.style.height = `${outerSize}px`;
+                
+                const innerSize = brushSize * (1 - (brushSoftness / 100)) * scale;
+                innerCircle.style.width = `${innerSize}px`;
+                innerCircle.style.height = `${innerSize}px`;
+            }
+
+            canvas.addEventListener("mouseenter", () => {
+                cursorContainer.style.display = "block";
+                updateCursorSize();
+            });
+
+            canvas.addEventListener("mouseleave", () => {
+                cursorContainer.style.display = "none";
+            });
+
+            let lastPos = null;
+
+            canvas.addEventListener("mousedown", (e) => {
+                isDrawing = true;
+                pushToUndoHistory();
+                
+                const pos = getMousePos(e);
+                lastPos = pos;
+                drawEraseStep(pos.x, pos.y);
+            });
+
+            canvas.addEventListener("mousemove", (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                cursorContainer.style.left = `${x}px`;
+                cursorContainer.style.top = `${y}px`;
+                updateCursorSize();
+
+                if (!isDrawing) return;
+
+                const pos = getMousePos(e);
+                if (lastPos) {
+                    drawLineErase(lastPos.x, lastPos.y, pos.x, pos.y);
+                } else {
+                    drawEraseStep(pos.x, pos.y);
+                }
+                lastPos = pos;
+            });
+
+            window.addEventListener("mouseup", () => {
+                if (!isDrawing) return;
+                isDrawing = false;
+                lastPos = null;
+                
+                // Auto-save the frame to memory and server on finish stroke
+                saveCurrentFrameInMemoryAndDisk();
+            });
+
+            function drawEraseStep(x, y) {
+                const softnessVal = brushSoftness / 100;
+                ctx.globalCompositeOperation = "destination-out";
+                const radius = brushSize / 2;
+                
+                if (softnessVal === 0) {
+                    ctx.fillStyle = "rgba(0,0,0,1.0)";
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    const grad = ctx.createRadialGradient(x, y, radius * (1 - softnessVal), x, y, radius);
+                    grad.addColorStop(0, "rgba(0,0,0,1.0)");
+                    grad.addColorStop(1, "rgba(0,0,0,0.0)");
+                    
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            function drawLineErase(x1, y1, x2, y2) {
+                const dist = Math.hypot(x2 - x1, y2 - y1);
+                const step = Math.max(1, brushSize * 0.05); 
+                const steps = Math.ceil(dist / step);
+                
+                for (let i = 0; i <= steps; i++) {
+                    const t = steps === 0 ? 1 : i / steps;
+                    const x = x1 + (x2 - x1) * t;
+                    const y = y1 + (y2 - y1) * t;
+                    drawEraseStep(x, y);
+                }
+            }
+        }
+
+        function setupControls() {
+            brushSlider.oninput = (e) => {
+                brushSize = parseInt(e.target.value);
+                brushVal.textContent = `${brushSize}px`;
+            };
+
+            const brushSoftnessInput = document.getElementById("brushSoftness");
+            const softnessVal = document.getElementById("softnessVal");
+            brushSoftnessInput.oninput = (e) => {
+                brushSoftness = parseInt(e.target.value);
+                softnessVal.textContent = `${brushSoftness}%`;
+            };
+
+            fpsSlider.oninput = (e) => {
+                fps = parseInt(e.target.value);
+                fpsVal.textContent = `${fps} FPS`;
+                startAnimation();
+            };
+
+            const backgrounds = ["checkerboard", "solid-black", "solid-red"];
+            const bgLabels = {
+                "checkerboard": "Kareli Izgara",
+                "solid-black": "Siyah Arka Plan",
+                "solid-red": "Kırmızı Arka Plan"
+            };
+
+            bgToggleBtn.onclick = () => {
+                const currentBg = bgToggleBtn.getAttribute("data-bg");
+                const nextIndex = (backgrounds.indexOf(currentBg) + 1) % backgrounds.length;
+                const nextBg = backgrounds[nextIndex];
+                
+                canvasWrapper.className = "canvas-wrapper";
+                previewWrapper.className = "preview-box";
+                
+                if (nextBg === "checkerboard") {
+                    canvasWrapper.classList.add("bg-checkerboard");
+                    previewWrapper.classList.add("bg-checkerboard");
+                } else if (nextBg === "solid-black") {
+                    canvasWrapper.classList.add("bg-solid-black");
+                    previewWrapper.classList.add("bg-solid-black");
+                } else if (nextBg === "solid-red") {
+                    canvasWrapper.classList.add("bg-solid-red");
+                    previewWrapper.classList.add("bg-solid-red");
+                }
+                
+                bgToggleBtn.setAttribute("data-bg", nextBg);
+                bgToggleBtn.textContent = bgLabels[nextBg];
+            };
+
+            saveFrameBtn.onclick = () => {
+                if (frames.length > 0) {
+                    saveCurrentFrameInMemoryAndDisk();
+                    showToast(`Kare #${frames[activeFrameIndex].index} başarıyla kaydedildi!`);
+                } else {
+                    showToast("Kaydedilecek aktif kare yok.", "error");
+                }
+            };
+
+            saveAllFramesBtn.onclick = async () => {
+                const indicesToSave = Object.keys(editedFrames);
+                if (indicesToSave.length === 0) {
+                    showToast("Düzenlenmiş veya kaydedilecek yeni kare yok.", "info");
+                    return;
+                }
+                
+                saveAllFramesBtn.disabled = true;
+                saveAllFramesBtn.textContent = "Kaydediliyor...";
+                
+                let successCount = 0;
+                try {
+                    for (const idxStr of indicesToSave) {
+                        const idx = parseInt(idxStr);
+                        const frame = frames[idx];
+                        const dataUrl = editedFrames[idx];
+                        
+                        const response = await fetch("/api/save_frame", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                name: frame.name,
+                                image: dataUrl
+                            })
+                        });
+                        
+                        if (response.ok) {
+                            successCount++;
+                        }
+                    }
+                    
+                    showToast(`Tüm düzenlenmiş kareler (${successCount} adet) başarıyla kaydedildi!`);
+                } catch (error) {
+                    showToast("Bazı kareler kaydedilirken hata oluştu.", "error");
+                } finally {
+                    saveAllFramesBtn.disabled = false;
+                    saveAllFramesBtn.textContent = "Tümünü Kaydet";
+                }
+            };
+
+            compileBtn.onclick = async () => {
+                compileBtn.disabled = true;
+                compileBtn.textContent = "Derleniyor...";
+                try {
+                    const response = await fetch("/api/generate_assets", { method: "POST" });
+                    if (response.ok) {
+                        showToast("Sprite Sheet ve HD GIF oluşturuldu! Masaüstünüze kaydedildi.");
+                    } else {
+                        showToast("Hata oluştu.", "error");
+                    }
+                } catch (error) {
+                    showToast("Bağlantı hatası.", "error");
+                } finally {
+                    compileBtn.disabled = false;
+                    compileBtn.textContent = "Sprite Sheet & GIF Oluştur";
+                }
+            };
+
+            const undoBtn = document.getElementById("undoBtn");
+            undoBtn.onclick = () => {
+                undo();
+            };
+
+            // Listen for Ctrl+Z shortcut
+            window.addEventListener("keydown", (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+                    e.preventDefault();
+                    undo();
+                }
+            });
+
+            reprocessBtn.onclick = async () => {
+                reprocessBtn.disabled = true;
+                reprocessBtn.textContent = "Dilimleniyor...";
+                loadingOverlay.style.display = "flex";
+                loadingText.textContent = "Video belirlenen kareler arasında yeniden dilimleniyor...";
+                
+                try {
+                    const totalFrames = parseInt(frameCountSelect.value);
+                    const startFrame = parseInt(startFrameInput.value);
+                    const endFrame = parseInt(endFrameInput.value);
+                    
+                    const response = await fetch("/api/reprocess_video", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            total_frames: totalFrames,
+                            start_frame: startFrame,
+                            end_frame: endFrame
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        const resData = await response.json();
+                        showToast("Video başarıyla yeniden dilimlendi!");
+                        
+                        // Update limits
+                        startFrameInput.max = resData.total_raw_frames - 1;
+                        endFrameInput.max = resData.total_raw_frames - 1;
+                        endFrameInput.value = resData.detected_loop_end;
+                        
+                        // Reset local drawing histories and caches
+                        for (let key in undoHistory) delete undoHistory[key];
+                        editedFrames = {};
+                        updateUndoButtonState();
+                        
+                        // Reload frames
+                        await checkExistingFrames();
+                    } else {
+                        const err = await response.text();
+                        showToast(`Hata: ${err}`, "error");
+                    }
+                } catch (error) {
+                    showToast("Bağlantı hatası.", "error");
+                } finally {
+                    loadingOverlay.style.display = "none";
+                    reprocessBtn.disabled = false;
+                    reprocessBtn.textContent = "Videoyu Yeniden Dilimle";
+                }
+            };
+
+            resetBtn.onclick = () => {
+                if (animationInterval) clearInterval(animationInterval);
+                frames = [];
+                animationImages = {};
+                for (let key in undoHistory) delete undoHistory[key]; // clear history
+                editedFrames = {}; // clear edited cache
+                uploadView.style.display = "flex";
+                videoSettingsCard.style.display = "none"; // Hide video settings card
+                videoInput.value = "";
+                updateUndoButtonState();
+            };
+        }
+
+        function startAnimation() {
+            if (animationInterval) clearInterval(animationInterval);
+            
+            animationInterval = setInterval(() => {
+                if (frames.length === 0) return;
+                
+                animationFrame = (animationFrame + 1) % frames.length;
+                const activeFrameInfo = frames[animationFrame];
+                const cachedImg = animationImages[activeFrameInfo.index];
+                
+                previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+                if (cachedImg) {
+                    previewCanvas.width = cachedImg.naturalWidth;
+                    previewCanvas.height = cachedImg.naturalHeight;
+                    previewCtx.drawImage(cachedImg, 0, 0);
+                }
+            }, 1000 / fps);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

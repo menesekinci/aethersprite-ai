@@ -1,0 +1,12 @@
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local uploads and datasets
+uploaded_video.mp4
+
+# Editor configuration/metadata
+.vscode/
+.idea/
+.DS_Store
